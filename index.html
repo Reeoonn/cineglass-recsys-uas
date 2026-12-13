@@ -152,6 +152,7 @@
 <footer class="text-center text-sm text-white/35 pb-12">CineGlass · UAS Feature Engineering</footer>
 
 <script>
+const API = '';
 
 const $ = s => document.querySelector(s);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -160,7 +161,8 @@ const num = (v, d = 2) => Number.isFinite(+v) && v !== null && v !== '' ? (+v).t
 const state = { id: null, mode: 'knn', exclude: 0 };
 
 async function getJSON(path, signal) {
-  const r = await fetch(API + path, { signal });
+  const opts = signal ? { signal } : {};
+  const r = await fetch(API + path, opts);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
@@ -440,12 +442,12 @@ async function load() {
     $('#retry').onclick = load;
   }
 }
-async function select(id) {
+async function select(id, scroll = true) {
   state.id = id;
   const box = $('#refBox');
   box.className = 'skel rounded-[2.5rem] h-96';
   box.innerHTML = '';
-  $('#reference').scrollIntoView();
+  if (scroll) $('#reference').scrollIntoView();
   await load();
   if (box.classList.contains('skel') && state.id === id) { // request gagal
     box.className = 'glass rounded-[2.5rem] p-10 text-center text-white/55';
@@ -496,6 +498,7 @@ getJSON('/api/featured?limit=5').then(items => {
     <button class="stagger glass rounded-full px-5 py-2.5 text-sm hover:scale-105 transition-transform" style="--i:${i}" data-id="${esc(m.id)}">
       ${esc(m.title)} <span class="text-white/40">${esc(m.release_year || '')}</span>
     </button>`).join('');
+  if (items.length > 0) select(items[0].id, false);
 }).catch(() => { $('#picks').innerHTML = '<span class="text-sm text-white/40">Quick picks tidak tersedia.</span>'; });
 $('#picks').addEventListener('click', e => {
   const b = e.target.closest('[data-id]');

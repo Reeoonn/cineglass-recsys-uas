@@ -1,573 +1,506 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CineGlass — Sistem Rekomendasi Film</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
-      background-color: #06060a;
-      color: #f5f5f7;
-      overflow-x: hidden;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineGlass · Rekomendasi Film</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ease:cubic-bezier(.22,1,.36,1)}
+  html{scroll-behavior:smooth}
+  body{background:#04050b;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  #cosmos{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+  [hidden]{display:none!important}
 
-    /* Animated Ambient Aurora Background ala Apple */
-    .aurora-wrap {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      overflow: hidden;
-      background: #06060a;
-    }
-    .orb {
-      position: absolute;
-      border-radius: 9999px;
-      filter: blur(110px);
-      opacity: 0.42;
-      animation: floatOrb 18s ease-in-out infinite alternate;
-    }
-    .orb-1 {
-      width: 520px; height: 520px;
-      background: radial-gradient(circle, #0ea5e9, transparent 70%);
-      top: -120px; left: -100px;
-    }
-    .orb-2 {
-      width: 580px; height: 580px;
-      background: radial-gradient(circle, #8b5cf6, transparent 70%);
-      top: 18%; right: -160px;
-      animation-delay: -6s;
-      animation-duration: 22s;
-    }
-    .orb-3 {
-      width: 480px; height: 480px;
-      background: radial-gradient(circle, #ec4899, transparent 70%);
-      bottom: -140px; left: 25%;
-      animation-delay: -11s;
-      animation-duration: 25s;
-    }
-    @keyframes floatOrb {
-      0%   { transform: translate(0, 0) scale(1); }
-      50%  { transform: translate(50px, 35px) scale(1.08); }
-      100% { transform: translate(-40px, 60px) scale(0.95); }
-    }
+  /* Frosted glass + specular border + spotlight */
+  .glass{position:relative;isolation:isolate;background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.025));
+    -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
+    box-shadow:0 30px 70px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08)}
+  .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .4s;
+    background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(150,180,255,.17),transparent 62%)}
+  .glass::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+    background:radial-gradient(260px circle at var(--mx,0%) var(--my,0%),rgba(255,255,255,.75),transparent 60%),
+      linear-gradient(145deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 40%,rgba(130,150,255,.2));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  .glass:hover::before{opacity:1}
 
-    /* Apple Frosted Glass */
-    .glass-panel {
-      background: rgba(24, 24, 30, 0.55);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
-    }
-    .glass-card {
-      background: linear-gradient(160deg, rgba(34, 34, 42, 0.6), rgba(18, 18, 24, 0.5));
-      backdrop-filter: blur(22px) saturate(170%);
-      -webkit-backdrop-filter: blur(22px) saturate(170%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
-    }
-    .glass-card:hover {
-      transform: translateY(-6px);
-      border-color: rgba(255, 255, 255, 0.25);
-      box-shadow: 0 28px 54px -14px rgba(0, 0, 0, 0.8), inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
-    }
+  .grad{background:linear-gradient(100deg,#fff 10%,#a9c4ff 45%,#d7b4ff 70%,#ffc9d9);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .eyebrow{font-size:.85rem;font-weight:600;color:#8fb0ff}
 
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(18px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .reveal { animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  </style>
+  .reveal{opacity:0;transform:translateY(36px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+  .stagger{animation:rise .75s var(--ease) both;animation-delay:calc(var(--i)*85ms)}
+  @keyframes rise{from{opacity:0;transform:translateY(34px) scale(.95)}to{opacity:1;transform:none}}
+
+  .tilt{transform-style:preserve-3d;will-change:transform;cursor:pointer}
+  .tilt:focus-visible,button:focus-visible{outline:2px solid #8fb0ff;outline-offset:3px}
+
+  /* iOS segmented control */
+  #pill{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:rgba(255,255,255,.18);
+    box-shadow:0 4px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);
+    transition:transform .5s cubic-bezier(.34,1.4,.5,1),width .5s cubic-bezier(.34,1.4,.5,1)}
+  .seg{position:relative;z-index:1;transition:color .3s}
+  .seg[aria-selected="true"]{color:#fff}
+
+  .switch{width:51px;height:31px;border-radius:99px;background:rgba(120,120,128,.35);position:relative;transition:background .3s}
+  .switch i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.34,1.4,.5,1)}
+  [aria-checked="true"] .switch{background:#30d158}
+  [aria-checked="true"] .switch i{transform:translateX(20px)}
+
+  .poster{position:relative;aspect-ratio:2/3;overflow:hidden;border-radius:1.25rem;container-type:inline-size}
+  .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+  .poster img.ok{opacity:1}
+  .cover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:9cqw;
+    background:radial-gradient(120% 80% at 15% 0%,hsl(var(--h) 75% 48% / .85),transparent 65%),
+      radial-gradient(100% 70% at 100% 100%,hsl(calc(var(--h) + 70) 70% 40% / .8),transparent 70%),#0b0d18}
+  .cover b{font-size:11cqw;line-height:1.05;letter-spacing:-.03em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  .cover span{font-size:6.5cqw;color:rgba(255,255,255,.7)}
+
+  .skel{background:linear-gradient(100deg,rgba(255,255,255,.04) 30%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 70%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+  @keyframes shimmer{to{background-position:-200% 0}}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
 </head>
-<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-white">
+<body class="min-h-screen">
+<canvas id="cosmos" aria-hidden="true"></canvas>
 
-  <!-- ANIMATED AURORA BACKGROUND -->
-  <div class="aurora-wrap">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
-
-  <!-- GLASS NAVBAR -->
-  <header class="sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090d]/65 backdrop-blur-2xl">
-    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="h-8 w-8 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
-          <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 4v8l7-4-7-4z"/></svg>
-        </div>
-        <span class="font-semibold tracking-tight text-lg text-white">CineGlass</span>
-        <span class="hidden sm:inline text-xs text-zinc-400 border-l border-white/10 pl-3">UAS Feature Engineering</span>
-      </div>
-
-      <nav class="hidden md:flex items-center gap-6 text-xs font-medium text-zinc-400">
-        <a href="#section-search" class="hover:text-white transition">Pencarian</a>
-        <a href="#section-analysis" class="hover:text-white transition">Film Acuan</a>
-        <a href="#section-predictions" class="hover:text-white transition">Prediksi Model</a>
-        <a href="#section-pipeline" class="hover:text-white transition">Pipeline</a>
-      </nav>
-
-      <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-xs text-zinc-300">
-        <span id="statusDot" class="h-2 w-2 rounded-full bg-zinc-500"></span>
-        <span id="statusLabel">Memuat...</span>
-      </div>
+<!-- Navbar -->
+<header class="fixed top-4 inset-x-0 z-40 px-4">
+  <nav class="glass max-w-3xl mx-auto rounded-full px-5 py-3 flex items-center justify-between text-sm">
+    <a href="#hero" class="font-bold tracking-tight text-base">CineGlass</a>
+    <div class="hidden sm:flex gap-6 text-white/65">
+      <a class="hover:text-white" href="#reference">Acuan</a>
+      <a class="hover:text-white" href="#results">Prediksi</a>
+      <a class="hover:text-white" href="#pipeline">Pipeline</a>
     </div>
-  </header>
+    <span class="flex items-center gap-2 text-white/65">
+      <i id="dot" class="w-2 h-2 rounded-full bg-yellow-400"></i><span id="health">Menghubungkan…</span>
+    </span>
+  </nav>
+</header>
 
-  <main class="max-w-6xl mx-auto px-6 pb-28">
+<main class="max-w-6xl mx-auto px-5 sm:px-8">
 
-    <!-- ========================================================= -->
-    <!-- SECTION 1: PENCARIAN FILM (CLEAN & MINIMALIST)            -->
-    <!-- ========================================================= -->
-    <section id="section-search" class="pt-14 pb-12 max-w-2xl mx-auto text-center">
-      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400">Content-Based & Clustering RecSys</p>
-      <h1 class="mt-3 text-4xl sm:text-5xl font-bold tracking-tight text-white">
-        Temukan Film Berikutnya.
-      </h1>
-      <p class="mt-3 text-sm sm:text-base text-zinc-400 leading-relaxed">
-        Ketik satu judul film untuk melihat analisis klaster dan rekomendasi berbasis kemiripan vektor.
-      </p>
+  <!-- Section 1: Hero Search -->
+  <section id="hero" class="relative z-30 min-h-screen flex flex-col items-center justify-center text-center py-28">
+    <h1 class="grad text-5xl sm:text-7xl font-extrabold tracking-tighter leading-[1.02] pb-2">Temukan film<br>berikutnya.</h1>
+    <p class="mt-6 max-w-xl text-lg text-white/60">Pilih satu film acuan, lalu biarkan model mencari yang paling mirip.</p>
 
-      <!-- SEARCH BOX -->
-      <div class="mt-8 relative text-left z-30">
-        <div class="glass-panel rounded-2xl p-2 flex items-center focus-within:border-sky-400/60 transition">
-          <svg class="w-5 h-5 text-zinc-400 ml-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="searchInput" type="text" autocomplete="off"
-            placeholder="Cari judul film (contoh: Spider-Man, Inception, Avengers)..."
-            class="w-full bg-transparent px-3.5 py-3 text-sm sm:text-base text-white placeholder-zinc-500 outline-none" />
-          <button id="clearBtn" type="button" class="hidden text-xs text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/10 transition">
-            Hapus
-          </button>
-        </div>
-
-        <!-- AUTOCOMPLETE DROPDOWN -->
-        <ul id="suggestions" class="hidden absolute left-0 right-0 mt-2 max-h-72 overflow-y-auto rounded-2xl bg-[#14141b]/95 backdrop-blur-2xl border border-white/15 shadow-2xl divide-y divide-white/[0.06] z-50"></ul>
+    <div class="relative w-full max-w-2xl mt-12 text-left">
+      <div class="glass rounded-3xl flex items-center gap-4 px-6 py-5">
+        <svg class="w-6 h-6 text-white/50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Cari judul film…"
+          role="combobox" aria-expanded="false" aria-controls="list" aria-label="Cari judul film"
+          class="flex-1 min-w-0 bg-transparent outline-none text-lg sm:text-xl placeholder-white/35">
+        <kbd class="hidden sm:block text-xs text-white/45 border border-white/15 rounded-md px-2 py-1">⌘K</kbd>
       </div>
+      <ul id="list" role="listbox" hidden class="glass absolute z-30 inset-x-0 mt-3 rounded-3xl p-2 max-h-96 overflow-auto !absolute" style="background:rgba(16,18,32,.88)"></ul>
+    </div>
 
-      <!-- QUICK PICKS -->
-      <div id="quickPicks" class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs"></div>
-    </section>
+    <div id="picks" class="flex flex-wrap justify-center gap-3 mt-8 max-w-3xl"></div>
+  </section>
 
-    <!-- DIVIDER HALUS -->
-    <div class="h-px w-full bg-gradient-to-r from-transparent via-white/15 to-transparent my-4"></div>
+  <!-- Section 2: Film Acuan -->
+  <section id="reference" class="py-32 scroll-mt-10">
+    <div class="reveal">
+      <p class="eyebrow">Film acuan</p>
+      <h2 class="text-3xl sm:text-5xl font-bold tracking-tight mt-2 mb-12">Titik awal rekomendasi</h2>
+      <div id="refBox" class="glass rounded-[2.5rem] p-10 sm:p-16 text-center text-white/55">Belum ada film dipilih. Cari judul di atas.</div>
+    </div>
+  </section>
 
-    <!-- ========================================================= -->
-    <!-- SECTION 2: ANALISIS FILM ACUAN (SELECTED MOVIE CARD)      -->
-    <!-- ========================================================= -->
-    <section id="section-analysis" class="hidden py-10 reveal scroll-mt-20">
-      <div class="flex items-center justify-between mb-5">
-        <div>
-          <span class="text-[11px] font-semibold uppercase tracking-widest text-sky-400">01 · Film Acuan</span>
-          <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5">Profil & Segmentasi Film Pilihan</h2>
+  <!-- Section 3: Hasil Prediksi -->
+  <section id="results" class="py-32 scroll-mt-10">
+    <div class="reveal">
+      <p class="eyebrow">Hasil prediksi model</p>
+      <h2 class="text-3xl sm:text-5xl font-bold tracking-tight mt-2">Rekomendasi untukmu</h2>
+
+      <div class="flex flex-wrap items-center justify-between gap-5 mt-10">
+        <div id="segs" role="tablist" class="glass relative flex rounded-full p-1 text-sm font-medium">
+          <span id="pill"></span>
+          <button role="tab" class="seg px-4 sm:px-6 py-2 rounded-full text-white/55" data-mode="knn" aria-selected="true">KNN</button>
+          <button role="tab" class="seg px-4 sm:px-6 py-2 rounded-full text-white/55" data-mode="cluster" aria-selected="false">Klaster</button>
+          <button role="tab" class="seg px-4 sm:px-6 py-2 rounded-full text-white/55" data-mode="segment_top" aria-selected="false">Top Segmen</button>
         </div>
+        <button id="released" role="switch" aria-checked="false" class="flex items-center gap-3 text-sm text-white/75 rounded-full">
+          Sudah Rilis <span class="switch"><i></i></span>
+        </button>
       </div>
+      <p id="modeNote" class="text-sm text-white/45 mt-4"></p>
+    </div>
+    <div id="grid" aria-live="polite" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
+      <p class="col-span-full text-white/45">Rekomendasi muncul setelah film acuan dipilih.</p>
+    </div>
+  </section>
 
-      <div class="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row gap-7 items-start">
-        <!-- POSTER FILM ACUAN -->
-        <div id="selPoster" class="w-40 sm:w-44 aspect-[2/3] rounded-2xl shrink-0 overflow-hidden shadow-2xl border border-white/15 relative mx-auto md:mx-0"></div>
+  <!-- Section 4: Arsitektur -->
+  <section id="pipeline" class="py-32 scroll-mt-10">
+    <div class="reveal">
+      <p class="eyebrow">Arsitektur Feature Engineering</p>
+      <h2 class="text-3xl sm:text-5xl font-bold tracking-tight mt-2 mb-12">Delapan langkah pipeline</h2>
+      <div id="bento" class="grid grid-cols-1 md:grid-cols-4 gap-5"></div>
+    </div>
+  </section>
+</main>
 
-        <!-- DETAIL ANALISIS -->
-        <div class="flex-1 flex flex-col justify-between space-y-5">
-          <div>
-            <div class="flex flex-wrap items-center gap-2 text-xs mb-3">
-              <span id="selCluster" class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/25 font-medium"></span>
-              <span id="selStatus" class="px-3 py-1 rounded-full bg-white/10 text-zinc-300"></span>
-              <span id="selLang" class="px-3 py-1 rounded-full bg-white/[0.06] text-zinc-400 uppercase font-mono"></span>
-            </div>
+<footer class="text-center text-sm text-white/35 pb-12">CineGlass · UAS Feature Engineering</footer>
 
-            <h3 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              <span id="selTitle"></span>
-              <span id="selYear" class="text-zinc-400 font-normal text-xl ml-1"></span>
-            </h3>
+<script>
 
-            <p id="selOverview" class="mt-3 text-sm text-zinc-300/90 leading-relaxed"></p>
-          </div>
+const $ = s => document.querySelector(s);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (v, d = 2) => Number.isFinite(+v) && v !== null && v !== '' ? (+v).toFixed(d) : '–';
+const state = { id: null, mode: 'knn', exclude: 0 };
 
-          <!-- METRIK FITUR MODEL -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4 border-t border-white/10">
-            <div class="rounded-2xl bg-black/30 border border-white/[0.07] p-3.5">
-              <p class="text-[11px] text-zinc-400">Rating Asli TMDB</p>
-              <p id="selRating" class="mt-1 text-lg font-bold text-amber-400"></p>
-            </div>
-            <div class="rounded-2xl bg-black/30 border border-white/[0.07] p-3.5">
-              <p class="text-[11px] text-zinc-400">Bayesian Weighted Rating</p>
-              <p id="selWR" class="mt-1 text-lg font-bold text-sky-300"></p>
-            </div>
-            <div class="col-span-2 sm:col-span-1 rounded-2xl bg-black/30 border border-white/[0.07] p-3.5">
-              <p class="text-[11px] text-zinc-400">Total Vote</p>
-              <p id="selVotes" class="mt-1 text-lg font-bold text-white"></p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+async function getJSON(path, signal) {
+  const r = await fetch(API + path, { signal });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
 
-    <!-- DIVIDER HALUS -->
-    <div id="divider-pred" class="hidden h-px w-full bg-gradient-to-r from-transparent via-white/15 to-transparent my-4"></div>
+/* ---------- Background kosmik ---------- */
+(() => {
+  const cv = $('#cosmos'), ctx = cv.getContext('2d');
+  const neb = document.createElement('canvas'), nx = neb.getContext('2d');
+  const mouse = { x: -9999, y: -9999, px: 0, py: 0 }, cam = { x: 0, y: 0 };
+  let W, H, stars = [];
 
-    <!-- ========================================================= -->
-    <!-- SECTION 3: HASIL PREDIKSI MODEL (TERPISAH & LEGA)         -->
-    <!-- ========================================================= -->
-    <section id="section-predictions" class="hidden py-10 scroll-mt-20">
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7">
-        <div>
-          <span class="text-[11px] font-semibold uppercase tracking-widest text-indigo-400">02 · Hasil Prediksi Model</span>
-          <h2 id="modeHeading" class="text-xl sm:text-2xl font-bold text-white mt-0.5">Rekomendasi Hybrid KNN</h2>
-          <p id="modeSub" class="text-xs sm:text-sm text-zinc-400 mt-1">Kemiripan vektor gabungan Teks (75%), Numerik (20%), dan Bahasa (5%).</p>
-        </div>
-
-        <!-- KONTROL MODE & FILTER -->
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="inline-flex p-1 rounded-xl bg-white/[0.06] border border-white/10 text-xs font-medium">
-            <button type="button" data-mode="knn" class="mode-btn px-3.5 py-2 rounded-lg bg-white/15 text-white shadow transition">
-              Hybrid KNN
-            </button>
-            <button type="button" data-mode="cluster" class="mode-btn px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white transition">
-              Dalam Segmen
-            </button>
-            <button type="button" data-mode="segment_top" class="mode-btn px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white transition">
-              Top Segmen
-            </button>
-          </div>
-
-          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs text-zinc-300 bg-white/[0.05] border border-white/10 px-3.5 py-2 rounded-xl">
-            <input id="excludeUpcoming" type="checkbox" class="sr-only peer" />
-            <div class="w-8 h-4 bg-white/15 rounded-full peer peer-checked:bg-sky-500 relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
-            <span>Sudah Rilis</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- GRID HASIL REKOMENDASI -->
-      <div id="grid" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"></div>
-    </section>
-
-    <!-- DIVIDER HALUS -->
-    <div class="h-px w-full bg-gradient-to-r from-transparent via-white/15 to-transparent my-8"></div>
-
-    <!-- ========================================================= -->
-    <!-- SECTION 4: PIPELINE FEATURE ENGINEERING (BENTO GRID)      -->
-    <!-- ========================================================= -->
-    <section id="section-pipeline" class="pt-8 scroll-mt-20">
-      <div class="mb-7">
-        <span class="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">03 · Metodologi</span>
-        <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5">Arsitektur Feature Engineering</h2>
-        <p class="text-xs sm:text-sm text-zinc-400 mt-1">8 tahapan pemrosesan fitur dari data mentah hingga matriks vektor terkalibrasi.</p>
-      </div>
-
-      <div id="bentoGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
-    </section>
-
-  </main>
-
-  <script>
-    // Opsional: Isi TMDB_TOKEN (Bearer Read Access Token dari themoviedb.org) jika ingin memuat poster asli TMDB.
-    // Jika dikosongkan (''), aplikasi otomatis membuat poster sinematik modern untuk setiap film.
-
-    const API = '';
-    const $ = id => document.getElementById(id);
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-    let currentMovieId = null;
-    let currentMode = 'knn';
-    let searchTimer = null;
-    const posterCache = new Map();
-
-    const MODE_INFO = {
-      knn: ['Rekomendasi Hybrid KNN', 'Kemiripan vektor gabungan Teks (75%), Numerik (20%), dan Bahasa (5%).'],
-      cluster: ['Rekomendasi Dalam Segmen', 'Pencarian tetangga terdekat (KNN) khusus di dalam klaster K-Means yang sama.'],
-      segment_top: ['Film Terbaik di Segmen Ini', 'Diurutkan berdasarkan skor Bayesian Weighted Rating tertinggi dalam klaster.']
-    };
-
-    const PIPELINE_STEPS = [
-      ['01', 'Data Cleaning', 'Menghapus duplikat ID, judul kosong, serta memfilter konten dewasa sebelum reset indeks.'],
-      ['02', 'Hidden Missing Value', 'Mengubah nilai 0 pada vote menjadi NaN dengan penanda has_rating agar rating tidak bias.'],
-      ['03', 'Iterative Imputation', 'Transformasi log1p untuk skew, lalu IterativeImputer memprediksi nilai hilang khusus model.'],
-      ['04', 'StandardScaler', 'Standarisasi fitur numerik (mean 0, std 1) tanpa row-normalization agar besaran terjaga.'],
-      ['05', 'TF-IDF Vectorizer', 'Ekstraksi 5.000 fitur unigram & bigram dari judul dan sinopsis asli film.'],
-      ['06', 'Square-Root Weighting', 'Bobot dikali √w (75/20/5) untuk mengompensasi pengkuadratan pada cosine similarity.'],
-      ['07', 'K-Means Clustering', 'Pemilihan K otomatis berbasis Silhouette Score tertinggi untuk segmentasi katalog.'],
-      ['08', 'Bayesian Rating', 'WR = (v/(v+m))·R + (m/(v+m))·C menyeimbangkan rating film dengan jumlah vote sedikit.']
-    ];
-
-    $('bentoGrid').innerHTML = PIPELINE_STEPS.map(([num, title, desc]) => `
-      <div class="glass-card rounded-2xl p-5">
-        <span class="text-[11px] font-mono text-sky-300 bg-sky-400/10 px-2.5 py-1 rounded-lg border border-sky-400/20">STEP ${num}</span>
-        <h3 class="mt-3.5 font-semibold text-base text-white">${title}</h3>
-        <p class="mt-1.5 text-xs text-zinc-400 leading-relaxed">${desc}</p>
-      </div>
-    `).join('');
-
-    // Generator Poster Sinematik (Fallback & Default Visual)
-    const PALETTES = [
-      ['#0f172a', '#1e3a8a', '#38bdf8'],
-      ['#18181b', '#4c1d95', '#c084fc'],
-      ['#1f1218', '#881337', '#fb7185'],
-      ['#0c1f1c', '#065f46', '#34d399'],
-      ['#1c1610', '#78350f', '#fbbf24'],
-      ['#111827', '#312e81', '#818cf8']
-    ];
-
-    function buildArtworkHTML(movie, rank = null) {
-      const hash = [...String(movie.title)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-      const [c1, c2, c3] = PALETTES[hash % PALETTES.length];
-      const initials = String(movie.title).split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
-
-      return `
-        <div class="w-full h-full flex flex-col justify-between p-4 relative select-none"
-             style="background: radial-gradient(circle at 85% 15%, ${c3}44, transparent 55%), linear-gradient(155deg, ${c2}, ${c1});">
-          <div class="flex items-center justify-between z-10">
-            ${rank !== null
-              ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-md text-white border border-white/15">#${rank}</span>`
-              : `<span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-black/35 text-white/80">TMDB #${movie.id}</span>`
-            }
-            <span class="text-[11px] font-mono text-white/80 bg-black/35 px-2 py-0.5 rounded-md">${movie.release_year ?? 'TBA'}</span>
-          </div>
-
-          <div class="my-auto flex items-center justify-center">
-            <span class="text-5xl font-extrabold tracking-tighter text-white/15">${esc(initials)}</span>
-          </div>
-
-          <div class="z-10">
-            <p class="text-[10px] uppercase tracking-widest text-white/70 truncate">${esc(movie.cluster_name || '')}</p>
-            <p class="text-sm font-bold text-white leading-snug line-clamp-2 mt-0.5 drop-shadow">${esc(movie.title)}</p>
-          </div>
-        </div>
-      `;
-    }
-
-    async function hydratePoster(movie, containerId, rank = null) {
-      const el = $(containerId);
-      if (!el) return;
-      el.innerHTML = buildArtworkHTML(movie, rank);
-
-      if (posterCache.has(movie.id)) {
-        const url = posterCache.get(movie.id);
-        if (url) el.innerHTML = `<img src="${url}" alt="${esc(movie.title)}" class="w-full h-full object-cover" />`;
-        return;
-      }
-
-      try {
-        const data = await fetchJSON(`${API}/api/poster/${movie.id}`);
-        posterCache.set(movie.id, data.poster_url);
-        if (data.poster_url && $(containerId)) {
-          $(containerId).innerHTML = `<img src="${data.poster_url}" alt="${esc(movie.title)}" class="w-full h-full object-cover" />`;
-        }
-      } catch (_) {}
-    }
-
-    async function fetchJSON(url) {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    }
-
-    async function init() {
-      try {
-        const health = await fetchJSON(`${API}/api/health`);
-        $('statusDot').className = 'h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]';
-        $('statusLabel').textContent = `Aktif · ${health.total_movies.toLocaleString('id-ID')} Film`;
-
-        const featured = await fetchJSON(`${API}/api/featured?limit=5`);
-        $('quickPicks').innerHTML = '<span class="text-zinc-500">Populer:</span>' + featured.map(m => `
-          <button type="button" data-id="${m.id}" data-title="${esc(m.title)}"
-            class="quick-btn px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10 text-zinc-300 hover:text-white transition">
-            ${esc(m.title)}
-          </button>
-        `).join('');
-
-        document.querySelectorAll('.quick-btn').forEach(btn => {
-          btn.onclick = () => selectMovie(Number(btn.dataset.id), btn.dataset.title);
-        });
-
-        if (featured.length > 0) {
-          selectMovie(featured[0].id, featured[0].title);
-        }
-      } catch (e) {
-        $('statusDot').className = 'h-2 w-2 rounded-full bg-rose-500';
-        $('statusLabel').textContent = 'API Offline';
-      }
-    }
-
-    $('searchInput').addEventListener('input', (e) => {
-      const q = e.target.value.trim();
-      $('clearBtn').classList.toggle('hidden', !q);
-      clearTimeout(searchTimer);
-      if (!q) {
-        $('suggestions').classList.add('hidden');
-        return;
-      }
-      searchTimer = setTimeout(async () => {
-        try {
-          const items = await fetchJSON(`${API}/api/search?q=${encodeURIComponent(q)}&limit=8`);
-          $('suggestions').innerHTML = items.length
-            ? items.map(item => `
-                <li data-id="${item.id}" data-title="${esc(item.title)}"
-                  class="sug-item px-4 py-3 cursor-pointer hover:bg-white/10 flex items-center justify-between text-sm transition">
-                  <span class="font-medium text-white">${esc(item.title)}</span>
-                  <span class="text-xs text-zinc-400 font-mono">${item.release_year ?? '—'}</span>
-                </li>
-              `).join('')
-            : `<li class="px-4 py-3 text-xs text-zinc-400">Judul tidak ditemukan di katalog.</li>`;
-
-          document.querySelectorAll('.sug-item').forEach(li => {
-            li.onclick = () => selectMovie(Number(li.dataset.id), li.dataset.title);
-          });
-          $('suggestions').classList.remove('hidden');
-        } catch (err) { console.error(err); }
-      }, 200);
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Nebula dirender sekali ke offscreen canvas agar ringan
+    neb.width = W + 120; neb.height = H + 120;
+    [[.15,.2,.6,'76,60,190'],[.85,.25,.5,'24,110,170'],[.6,.85,.65,'150,45,120'],[.3,.7,.4,'30,60,140']].forEach(([x,y,r,c]) => {
+      const R = r * Math.max(W, H), g = nx.createRadialGradient(x*W, y*H, 0, x*W, y*H, R);
+      g.addColorStop(0, `rgba(${c},.28)`); g.addColorStop(.5, `rgba(${c},.09)`); g.addColorStop(1, `rgba(${c},0)`);
+      nx.fillStyle = g; nx.fillRect(0, 0, neb.width, neb.height);
     });
-
-    $('clearBtn').onclick = () => {
-      $('searchInput').value = '';
-      $('clearBtn').classList.add('hidden');
-      $('suggestions').classList.add('hidden');
-      $('searchInput').focus();
-    };
-
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#searchInput') && !e.target.closest('#suggestions')) {
-        $('suggestions').classList.add('hidden');
-      }
+    stars = Array.from({ length: Math.min(320, Math.floor(W * H / 5000)) }, () => {
+      const z = Math.random() * .9 + .1;
+      return { x: Math.random()*W, y: Math.random()*H, z, ox: 0, oy: 0,
+        vx: (Math.random()-.5)*.08, vy: -(z*.09 + .02), tw: Math.random()*6.28 };
     });
+  }
 
-    document.querySelectorAll('.mode-btn').forEach(btn => {
-      btn.onclick = () => {
-        currentMode = btn.dataset.mode;
-        document.querySelectorAll('.mode-btn').forEach(b => {
-          b.className = b === btn
-            ? 'mode-btn px-3.5 py-2 rounded-lg bg-white/15 text-white shadow transition'
-            : 'mode-btn px-3.5 py-2 rounded-lg text-zinc-400 hover:text-white transition';
-        });
-        if (currentMovieId) loadRecommendations();
-      };
-    });
-
-    $('excludeUpcoming').onchange = () => {
-      if (currentMovieId) loadRecommendations();
-    };
-
-    function selectMovie(id, title) {
-      currentMovieId = id;
-      $('searchInput').value = title;
-      $('clearBtn').classList.remove('hidden');
-      $('suggestions').classList.add('hidden');
-      loadRecommendations();
+  function frame(t) {
+    cam.x += (mouse.px - cam.x) * .04; cam.y += (mouse.py - cam.y) * .04;
+    ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(neb, -60 - cam.x*30 + Math.sin(t/9000)*20, -60 - cam.y*30 + Math.cos(t/11000)*20);
+    for (const s of stars) {
+      s.x = (s.x + s.vx + W) % W; s.y = (s.y + s.vy + H) % H;
+      const x = s.x - cam.x*40*s.z, y = s.y - cam.y*40*s.z;
+      const dx = x - mouse.x, dy = y - mouse.y, d = Math.hypot(dx, dy) || 1;
+      const push = d < 140 ? (1 - d/140) * 28 : 0; // gentle repulsion
+      s.ox += (dx/d*push - s.ox) * .08; s.oy += (dy/d*push - s.oy) * .08;
+      ctx.globalAlpha = .25 + s.z*.55 + Math.sin(t/700 + s.tw)*.18;
+      ctx.fillStyle = s.z > .75 ? '#cfe0ff' : '#fff';
+      ctx.beginPath(); ctx.arc(x + s.ox, y + s.oy, s.z*1.5, 0, 6.283); ctx.fill();
     }
+    ctx.globalAlpha = 1;
+    if (!calm) requestAnimationFrame(frame);
+  }
 
-    async function loadRecommendations() {
-      const exclude = $('excludeUpcoming').checked ? 1 : 0;
-      $('section-analysis').classList.remove('hidden');
-      $('divider-pred').classList.remove('hidden');
-      $('section-predictions').classList.remove('hidden');
+  addEventListener('resize', () => { resize(); if (calm) frame(0); });
+  addEventListener('pointermove', e => {
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    mouse.px = e.clientX/W - .5; mouse.py = e.clientY/H - .5;
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
+  resize(); frame(0);
+})();
 
-      $('grid').innerHTML = Array(6).fill(`
-        <div class="glass-card rounded-3xl p-5 h-72 animate-pulse flex gap-4">
-          <div class="w-28 bg-white/10 rounded-2xl"></div>
-          <div class="flex-1 space-y-3 py-2">
-            <div class="h-4 w-20 bg-white/10 rounded-full"></div>
-            <div class="h-6 w-3/4 bg-white/10 rounded-lg"></div>
-            <div class="h-16 w-full bg-white/5 rounded-xl"></div>
-          </div>
+/* ---------- Spotlight glow ---------- */
+document.addEventListener('pointermove', e => {
+  const el = e.target.closest?.('.glass');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  el.style.setProperty('--my', `${e.clientY - r.top}px`);
+}, { passive: true });
+
+/* ---------- 3D tilt + spring physics ---------- */
+function tilt(el, max = 10) {
+  if (calm || !matchMedia('(hover: hover)').matches) return;
+  const cur = [0, 0, 1], vel = [0, 0, 0];
+  let goal = [0, 0, 1], raf = 0;
+  const step = () => {
+    let moving = false;
+    for (let i = 0; i < 3; i++) {
+      vel[i] = (vel[i] + (goal[i] - cur[i]) * .12) * .78; // stiffness, damping
+      cur[i] += vel[i];
+      if (Math.abs(vel[i]) > .0005 || Math.abs(goal[i] - cur[i]) > .0005) moving = true;
+    }
+    el.style.transform = `perspective(1000px) rotateX(${cur[0]}deg) rotateY(${cur[1]}deg) scale(${cur[2]})`;
+    raf = moving ? requestAnimationFrame(step) : 0;
+  };
+  const kick = () => { raf ||= requestAnimationFrame(step); };
+  el.addEventListener('pointermove', e => {
+    const r = el.parentElement.getBoundingClientRect(); // parent tidak ikut miring, jadi stabil
+    const x = (e.clientX - r.left)/r.width - .5, y = (e.clientY - r.top)/r.height - .5;
+    goal = [-y*max, x*max, 1.025]; kick();
+  });
+  el.addEventListener('pointerleave', () => { goal = [0, 0, 1]; kick(); });
+}
+
+/* ---------- Poster ---------- */
+const posterCache = new Map();
+function posterURL(id) {
+  if (!posterCache.has(id)) {
+    posterCache.set(id, getJSON(`/api/poster/${encodeURIComponent(id)}`)
+      .then(d => d?.poster_url || null)
+      .catch(() => null));
+  }
+  return posterCache.get(id);
+}
+// Cover tipografi selalu dirender; poster TMDB menimpanya jika berhasil dimuat
+const posterHTML = m => `
+  <div class="poster" data-id="${esc(m.id)}" data-alt="${esc(m.title)}" style="--h:${(Number(m.id)*47) % 360 || 220}">
+    <div class="cover"><span>${esc(m.release_year || '')}</span><b>${esc(m.title)}</b><span>${esc(m.cluster_name || 'CineGlass')}</span></div>
+  </div>`;
+function loadPosters(root) {
+  root.querySelectorAll('.poster').forEach(async box => {
+    const url = await posterURL(box.dataset.id);
+    if (!url) return;
+    const img = new Image();
+    img.alt = `Poster ${box.dataset.alt}`;
+    img.onload = () => img.classList.add('ok');
+    img.onerror = () => img.remove();
+    img.src = url; box.append(img);
+  });
+}
+
+/* ---------- Command palette search ---------- */
+const q = $('#q'), list = $('#list');
+let hits = [], active = -1, timer, searchCtl;
+
+function openList(open) {
+  list.hidden = !open; q.setAttribute('aria-expanded', open);
+  if (!open) q.removeAttribute('aria-activedescendant');
+}
+function paint() {
+  list.innerHTML = hits.length ? hits.map((m, i) => `
+    <li id="opt${i}" role="option" aria-selected="${i === active}" data-i="${i}"
+        class="flex justify-between gap-4 px-4 py-3 rounded-2xl cursor-pointer ${i === active ? 'bg-white/15' : ''}">
+      <span class="truncate">${esc(m.title)}</span><span class="text-white/45">${esc(m.release_year || '')}</span>
+    </li>`).join('') : '<li class="px-4 py-3 text-white/50">Film tidak ditemukan.</li>';
+  openList(true);
+  if (active >= 0) {
+    q.setAttribute('aria-activedescendant', `opt${active}`);
+    $(`#opt${active}`).scrollIntoView({ block: 'nearest' });
+  }
+}
+function choose(i) {
+  const m = hits[i];
+  if (!m) return;
+  q.value = m.title; openList(false); q.blur();
+  select(m.id);
+}
+q.addEventListener('input', () => {
+  clearTimeout(timer); searchCtl?.abort(); hits = []; active = -1;
+  const term = q.value.trim();
+  if (!term) return openList(false);
+  timer = setTimeout(async () => {
+    searchCtl = new AbortController();
+    try {
+      hits = await getJSON(`/api/search?q=${encodeURIComponent(term)}&limit=8`, searchCtl.signal);
+      active = hits.length ? 0 : -1; paint();
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      list.innerHTML = '<li class="px-4 py-3 text-red-300">Pencarian gagal. Cek backend.</li>'; openList(true);
+    }
+  }, 220);
+});
+q.addEventListener('keydown', e => {
+  if (e.key === 'Escape') return openList(false);
+  if (!hits.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    active = (active + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; paint();
+  } else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
+});
+q.addEventListener('focus', () => { if (hits.length) paint(); });
+list.addEventListener('pointerdown', e => e.preventDefault()); // cegah blur sebelum click
+list.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) choose(+li.dataset.i); });
+q.addEventListener('blur', () => openList(false));
+addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault(); $('#hero').scrollIntoView(); q.focus({ preventScroll: true }); q.select();
+  }
+});
+
+/* ---------- Segmented control + toggle ---------- */
+const notes = {
+  knn: 'Tetangga terdekat dari film acuan di ruang fitur.',
+  cluster: 'Film dari klaster K-Means yang sama dengan acuan.',
+  segment_top: 'Film peringkat teratas di segmen film acuan.'
+};
+function movePill() {
+  const btn = $(`.seg[data-mode="${state.mode}"]`);
+  $('#pill').style.width = `${btn.offsetWidth}px`;
+  $('#pill').style.transform = `translateX(${btn.offsetLeft}px)`;
+  $('#modeNote').textContent = notes[state.mode];
+}
+$('#segs').addEventListener('click', e => {
+  const btn = e.target.closest('.seg');
+  if (!btn || btn.dataset.mode === state.mode) return;
+  state.mode = btn.dataset.mode;
+  document.querySelectorAll('.seg').forEach(b => b.setAttribute('aria-selected', b === btn));
+  movePill(); if (state.id !== null) load();
+});
+$('#released').addEventListener('click', e => {
+  state.exclude ^= 1;
+  e.currentTarget.setAttribute('aria-checked', !!state.exclude);
+  if (state.id !== null) load();
+});
+addEventListener('resize', movePill);
+document.fonts.ready.then(movePill);
+movePill();
+
+/* ---------- Render ---------- */
+const badge = t => `<span class="inline-block text-xs px-3 py-1 rounded-full bg-white/10 border border-white/15">${esc(t)}</span>`;
+const metric = (label, value, hint) => `
+  <div class="glass rounded-3xl p-5">
+    <p class="text-sm text-white/50">${label}</p>
+    <p class="text-3xl font-bold tracking-tight mt-1">${value}</p>
+    <p class="text-xs text-white/40 mt-1">${hint}</p>
+  </div>`;
+
+function renderRef(m) {
+  const box = $('#refBox');
+  box.className = 'grid md:grid-cols-[320px_1fr] gap-10 lg:gap-16 items-start';
+  box.innerHTML = `
+    <div class="stagger w-full max-w-xs mx-auto" style="--i:0"><div class="tilt glass rounded-[1.75rem] p-3">${posterHTML(m)}</div></div>
+    <div class="stagger min-w-0 text-left" style="--i:1">
+      <div class="flex flex-wrap gap-2">${badge(m.cluster_name || 'Tanpa klaster')}${badge(m.status || '–')}${badge(String(m.original_language || '–').toUpperCase())}</div>
+      <h3 class="text-4xl sm:text-5xl font-bold tracking-tighter mt-5 text-white">${esc(m.title)}</h3>
+      <p class="text-white/45 mt-2">${esc(m.release_year || 'Tahun tidak diketahui')}</p>
+      <p class="text-lg leading-relaxed text-white/70 mt-6 max-w-2xl">${esc(m.overview || 'Sinopsis belum tersedia.')}</p>
+      <div class="grid sm:grid-cols-3 gap-4 mt-10">
+        ${metric('Rating Asli', esc(m.rating_display ?? num(m.vote_average, 1)), 'Rata-rata suara')}
+        ${metric('Bayesian WR', num(m.weighted_rating), 'Dikoreksi jumlah vote')}
+        ${metric('Total Vote', Number(m.vote_count || 0).toLocaleString('id-ID'), 'Jumlah pemilih')}
+      </div>
+    </div>`;
+  tilt(box.querySelector('.tilt'), 8);
+  loadPosters(box);
+}
+
+function renderGrid(items) {
+  const grid = $('#grid');
+  if (!items.length) {
+    grid.innerHTML = '<p class="col-span-full text-white/55">Tidak ada rekomendasi untuk kombinasi mode dan filter ini.</p>';
+    return;
+  }
+  grid.innerHTML = items.map((m, i) => {
+    const sim = m.similarity === null || m.similarity === undefined ? null : Math.max(0, Math.min(100, +m.similarity));
+    return `
+    <div class="stagger" style="--i:${i}">
+      <article class="tilt glass h-full rounded-[2rem] p-4" tabindex="0" role="button" data-id="${esc(m.id)}" aria-label="Jadikan ${esc(m.title)} sebagai film acuan">
+        ${posterHTML(m)}
+        <div class="px-2 pt-5 pb-2">
+          <h3 class="text-xl font-semibold tracking-tight">${esc(m.title)}</h3>
+          <p class="text-sm text-white/45 mt-1">${esc(m.release_year || '–')} · ${esc(String(m.original_language || '').toUpperCase())} · ${esc(m.status || '')}</p>
+          <p class="text-sm text-white/60 mt-3 line-clamp-3">${esc(m.overview || 'Sinopsis belum tersedia.')}</p>
+          <div class="flex justify-between text-sm mt-4"><span>★ ${esc(m.rating_display ?? '–')}</span><span class="text-white/55">WR ${num(m.weighted_rating)}</span></div>
+          ${sim === null ? '' : `
+          <div class="flex justify-between text-xs text-white/45 mt-4"><span>Kemiripan</span><span>${sim.toFixed(1)}%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 mt-1 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-fuchsia-400" style="width:${sim}%"></div></div>`}
+          <div class="mt-4">${badge(m.cluster_name || 'Tanpa klaster')}</div>
         </div>
-      `).join('');
+      </article>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.tilt').forEach(c => tilt(c));
+  loadPosters(grid);
+}
 
-      try {
-        const data = await fetchJSON(
-          `${API}/api/recommend/${currentMovieId}?mode=${currentMode}&n=6&exclude_upcoming=${exclude}`
-        );
-        renderSelected(data.selected);
-        renderCards(data.recommendations);
-      } catch (e) {
-        $('grid').innerHTML = `<p class="col-span-full text-sm text-rose-400">Gagal memuat hasil prediksi.</p>`;
-      }
-    }
+/* ---------- Data flow ---------- */
+let recCtl;
+async function load() {
+  recCtl?.abort();
+  const ctl = recCtl = new AbortController();
+  $('#grid').innerHTML = Array(6).fill('<div class="skel rounded-[2rem] aspect-[2/3.4]"></div>').join('');
+  try {
+    const data = await getJSON(`/api/recommend/${encodeURIComponent(state.id)}?mode=${state.mode}&n=6&exclude_upcoming=${state.exclude}`, ctl.signal);
+    if (ctl !== recCtl) return;
+    renderRef(data.selected);
+    renderGrid(data.recommendations || []);
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    $('#grid').innerHTML = `<p class="col-span-full text-red-300">Gagal memuat rekomendasi (${esc(e.message)}).
+      <button id="retry" class="underline ml-2">Coba lagi</button></p>`;
+    $('#retry').onclick = load;
+  }
+}
+async function select(id) {
+  state.id = id;
+  const box = $('#refBox');
+  box.className = 'skel rounded-[2.5rem] h-96';
+  box.innerHTML = '';
+  $('#reference').scrollIntoView();
+  await load();
+  if (box.classList.contains('skel') && state.id === id) { // request gagal
+    box.className = 'glass rounded-[2.5rem] p-10 text-center text-white/55';
+    box.textContent = 'Film acuan gagal dimuat.';
+  }
+}
+const pickCard = e => { const c = e.target.closest('article[data-id]'); if (c) select(c.dataset.id); };
+$('#grid').addEventListener('click', pickCard);
+$('#grid').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCard(e); }
+});
 
-    function renderSelected(m) {
-      $('selTitle').textContent = m.title;
-      $('selYear').textContent = m.release_year ? `(${m.release_year})` : '';
-      $('selCluster').textContent = m.cluster_name || 'Segmen Umum';
-      $('selStatus').textContent = m.status;
-      $('selLang').textContent = `Bahasa: ${m.original_language || '-'}`;
-      $('selOverview').textContent = m.overview || 'Sinopsis belum tersedia.';
-      $('selRating').textContent = m.rating_display === 'Belum ada rating' ? 'Belum ada' : `★ ${m.rating_display} / 10`;
-      $('selWR').textContent = m.weighted_rating != null ? Number(m.weighted_rating).toFixed(3) : '—';
-      $('selVotes').textContent = m.vote_count != null ? Number(m.vote_count).toLocaleString('id-ID') : '0';
-      hydratePoster(m, 'selPoster', null);
-    }
+/* ---------- Bento pipeline ---------- */
+const steps = [
+  ['Data Cleaning', 'Buang duplikat, rapikan tipe data, dan singkirkan baris yang tidak valid.', 2],
+  ['Hidden Missing Value', 'Nilai 0 atau string kosong yang sebenarnya data hilang diubah menjadi NaN.', 2],
+  ['Iterative Imputation', 'Setiap fitur numerik yang hilang diprediksi dari fitur lain secara bergiliran.', 1],
+  ['StandardScaler', 'z = (x − μ) / σ, agar skala antarfitur numerik setara.', 1],
+  ['TF-IDF', 'Teks diubah menjadi vektor; kata yang khas mendapat bobot lebih besar.', 2],
+  ['Square-Root Weighting √w', 'Blok fitur dikali √w sehingga kontribusinya pada jarak kuadrat sebanding dengan w.', 2],
+  ['K-Means Clustering', 'Film dikelompokkan ke segmen berdasarkan jarak ke centroid terdekat.', 1],
+  ['Bayesian Rating', 'WR = v/(v+m)·R + m/(v+m)·C, menahan bias film dengan vote sedikit.', 1]
+];
+$('#bento').innerHTML = steps.map(([title, desc, span], i) => `
+  <div class="glass rounded-[2rem] p-7 ${span === 2 ? 'md:col-span-2' : ''}">
+    <p class="grad text-4xl font-extrabold">${i + 1}</p>
+    <h3 class="text-lg font-semibold mt-6">${title}</h3>
+    <p class="text-sm leading-relaxed text-white/55 mt-2">${desc}</p>
+  </div>`).join('');
 
-    function renderCards(recs) {
-      const [heading, sub] = MODE_INFO[currentMode];
-      $('modeHeading').textContent = heading;
-      $('modeSub').textContent = sub;
+/* ---------- Init ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+}), { threshold: .08 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-      if (!recs.length) {
-        $('grid').innerHTML = `<p class="col-span-full text-sm text-zinc-400">Tidak ada film yang memenuhi kriteria filter ini.</p>`;
-        return;
-      }
+getJSON('/api/health').then(d => {
+  if (d.status !== 'ok') throw new Error();
+  $('#health').textContent = `${Number(d.total_movies).toLocaleString('id-ID')} film`;
+  $('#dot').className = 'w-2 h-2 rounded-full bg-green-400';
+}).catch(() => {
+  $('#health').textContent = 'Offline';
+  $('#dot').className = 'w-2 h-2 rounded-full bg-red-400';
+});
 
-      $('grid').innerHTML = recs.map((m, idx) => {
-        const hasSim = m.similarity != null;
-        const simVal = hasSim ? Math.min(100, Math.max(0, Number(m.similarity))) : null;
-        const ratingText = m.rating_display === 'Belum ada rating' ? 'Belum ada rating' : `★ ${m.rating_display}`;
-        const wrText = m.weighted_rating != null ? `WR ${Number(m.weighted_rating).toFixed(2)}` : 'Tanpa WR';
-
-        return `
-          <article class="glass-card rounded-3xl p-4 flex flex-col justify-between reveal cursor-pointer"
-            style="animation-delay: ${idx * 65}ms"
-            onclick="selectMovie(${m.id}, '${esc(m.title).replace(/'/g, "\\'")}')">
-
-            <div class="flex gap-4">
-              <!-- POSTER KIRI -->
-              <div id="rec-poster-${idx}" class="w-24 sm:w-28 aspect-[2/3] rounded-2xl shrink-0 overflow-hidden border border-white/10 shadow-lg"></div>
-
-              <!-- INFO KANAN -->
-              <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-                <div>
-                  <span class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-white/[0.08] text-zinc-300 truncate max-w-full">
-                    ${esc(m.cluster_name)}
-                  </span>
-                  <h4 class="mt-2 text-base font-bold text-white leading-snug line-clamp-2">${esc(m.title)}</h4>
-                  <p class="mt-1.5 text-xs text-zinc-400 leading-relaxed line-clamp-3">${esc(m.overview)}</p>
-                </div>
-
-                <div class="mt-3 flex items-center justify-between text-[11px]">
-                  <span class="font-semibold ${m.rating_display === 'Belum ada rating' ? 'text-zinc-500 italic' : 'text-amber-400'}">
-                    ${ratingText}
-                  </span>
-                  <span class="text-zinc-400 font-mono">${wrText}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- BAR PREDIKSI BAWAH -->
-            ${hasSim ? `
-              <div class="mt-4 pt-3 border-t border-white/[0.08]">
-                <div class="flex items-center justify-between text-xs mb-1.5">
-                  <span class="text-zinc-400">Skor Kemiripan</span>
-                  <span class="font-bold text-sky-300">${simVal.toFixed(1)}%</span>
-                </div>
-                <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400" style="width: ${simVal}%"></div>
-                </div>
-              </div>
-            ` : `
-              <div class="mt-4 pt-3 border-t border-white/[0.08] flex justify-between text-[11px] text-zinc-400">
-                <span>Peringkat Segmen #${idx + 1}</span>
-                <span>${esc(m.status)}</span>
-              </div>
-            `}
-          </article>
-        `;
-      }).join('');
-
-      recs.forEach((m, idx) => hydratePoster(m, `rec-poster-${idx}`, idx + 1));
-    }
-
-    init();
-  </script>
+getJSON('/api/featured?limit=5').then(items => {
+  $('#picks').innerHTML = items.map((m, i) => `
+    <button class="stagger glass rounded-full px-5 py-2.5 text-sm hover:scale-105 transition-transform" style="--i:${i}" data-id="${esc(m.id)}">
+      ${esc(m.title)} <span class="text-white/40">${esc(m.release_year || '')}</span>
+    </button>`).join('');
+}).catch(() => { $('#picks').innerHTML = '<span class="text-sm text-white/40">Quick picks tidak tersedia.</span>'; });
+$('#picks').addEventListener('click', e => {
+  const b = e.target.closest('[data-id]');
+  if (b) select(b.dataset.id);
+});
+</script>
 </body>
 </html>
